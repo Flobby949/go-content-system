@@ -6,7 +6,8 @@ import (
 )
 
 const (
-	rootPath = "/api/cms/"
+	rootPath   = "/api/cms/"
+	noAuthPath = "/out/api/cms"
 )
 
 func CmsRoutes(r *gin.Engine) {
@@ -19,5 +20,12 @@ func CmsRoutes(r *gin.Engine) {
 	{
 		//  hello 欢迎接口
 		root.GET("/hello", cmsApp.Hello)
+	}
+
+	noAuth := r.Group(noAuthPath)
+	{
+		//  登陆
+		noAuth.POST("login", cmsApp.Login)
+		noAuth.POST("register", cmsApp.Registry)
 	}
 }
