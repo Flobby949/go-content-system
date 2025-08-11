@@ -13,7 +13,9 @@ func CmsRoutes(r *gin.Engine) {
 
 	cmsApp := service.NewCmsApp()
 
-	root := r.Group(rootPath)
+	session := &SessionAuth{}
+
+	root := r.Group(rootPath).Use(session.Auth)
 	{
 		//  hello 欢迎接口
 		root.GET("/hello", cmsApp.Hello)
