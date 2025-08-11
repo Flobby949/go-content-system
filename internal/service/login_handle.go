@@ -1,45 +1,65 @@
 package service
 
 import (
+	"content-system/internal/cache"
+	"content-system/internal/dao"
+	"content-system/internal/utils/result"
+	"context"
 	"github.com/gin-gonic/gin"
-	"net/http"
+	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type LoginReq struct {
-	Username string `json:"username" binding:"required"`
+	Account  string `json:"account" binding:"required"`
 	Password string `json:"password" binding:"required"`
 }
 
 type LoginResp struct {
-	Id    int    `json:"id"`
-	Token string `json:"token"`
+	Id       int64  `json:"id"`
+	Nickname string `json:"nickname"`
+	Token    string `json:"token"`
 }
 
 func (c *CmsApp) Login(ctx *gin.Context) {
 	var req LoginReq
-	err := ctx.ShouldBindJSON(req)
+	err := ctx.ShouldBindJSON(&req)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{
-			"code": -1,
-			"msg":  err.Error(),
-		})
+		result.FailWithMsg(ctx, err.Error())
 		return
 	}
-	if req.Username == "Flobby" && req.Password == "123456" {
-		// 登陆成功
-		ctx.JSON(http.StatusOK, gin.H{
-			"code": 0,
-			"msg":  "ok",
-			"data": LoginResp{
-				1,
-				"Flobby-Token",
-			},
-		})
-	} else {
-		ctx.JSON(http.StatusBadRequest, gin.H{
-			"code": -1,
-			"msg":  "用户名或密码错误",
-		})
+	// 根据用户名找到这个用户
+	accountDao := dao.NewAccountDao(c.DB)
+	account, err := accountDao.QueryByUsername(req.Account)
+	if err != nil {
+		result.FailWithMsg(ctx, err.Error())
 		return
 	}
+
+	// 校验密码
+	if err := bcrypt.CompareHashAndPassword([]byte(account.Password), []byte(req.Password)); err != nil {
+		result.FailWithMsg(ctx, "密码错误")
+		return
+	}
+
+	// 登陆成功，生成token，持久化token
+	token, err := c.generateToken(context.Background(), account.ID)
+	if err != nil {
+		result.FailWithMsg(ctx, "Token持久化异常")
+		return
+	}
+
+	// 返回
+	result.SuccessWithData(ctx, LoginResp{
+		account.ID,
+		account.Nickname,
+		token,
+	})
+}
+
+func (c *CmsApp) generateToken(ctx context.Context, pkId int64) (string, error) {
+	// 生成token
+	token := uuid.New().String()
+	// 持久化token
+	return token, c.Redis.Set(ctx, cache.AuthTokenKey(pkId), token, cache.DefaultExpire).Err()
 }
