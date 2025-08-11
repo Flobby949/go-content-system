@@ -7,6 +7,10 @@ import (
 
 const DefaultExpire = time.Hour * 2
 
-func AuthTokenKey(id int64) string {
-	return "cms:token:" + strconv.FormatInt(id, 10)
+func AuthTokenKey(token string) string {
+	return "cms:token:" + token
+}
+
+func AuthUserIdKey(id int64) string {
+	return "cms:userId:" + strconv.FormatInt(id, 10)
 }

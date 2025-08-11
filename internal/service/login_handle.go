@@ -61,5 +61,10 @@ func (c *CmsApp) generateToken(ctx context.Context, pkId int64) (string, error) 
 	// 生成token
 	token := uuid.New().String()
 	// 持久化token
-	return token, c.Redis.Set(ctx, cache.AuthTokenKey(pkId), token, cache.DefaultExpire).Err()
+	err := c.Redis.Set(ctx, cache.AuthUserIdKey(pkId), token, cache.DefaultExpire).Err()
+	if err != nil {
+		return "", err
+	}
+	// 记录一个token为key的数据，方便鉴权查询
+	return token, c.Redis.Set(ctx, cache.AuthTokenKey(token), pkId, cache.DefaultExpire).Err()
 }
