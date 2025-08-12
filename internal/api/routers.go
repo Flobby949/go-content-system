@@ -26,6 +26,10 @@ func CmsRoutes(r *gin.Engine) {
 	{
 		//  hello 欢迎接口
 		root.GET("/hello", cmsApp.Hello)
+		root.POST("/content", cmsApp.SaveOrUpdate)
+		root.GET("/content/:id", cmsApp.Detail)
+		root.DELETE("/content/:id", cmsApp.Delete)
+		root.GET("/content", cmsApp.Page)
 	}
 
 	noAuth := r.Group(noAuthPath)
