@@ -75,3 +75,7 @@ func (c *ContentDao) Page(params *ContentQueryParam) ([]*model.ContentDetail, in
 	}
 	return contentList, total, nil
 }
+
+func (c *ContentDao) UpdateColumn(id int, column string, value interface{}) error {
+	return c.db.Where("id = ?", id).UpdateColumn(column, value).Error
+}
